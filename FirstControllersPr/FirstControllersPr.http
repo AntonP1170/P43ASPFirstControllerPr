@@ -1,0 +1,63 @@
+@host = http://localhost:5103
+
+### 1. Створення елемента -> 201 Created, новий Id
+POST {{host}}/api/items
+Content-Type: application/json
+
+{
+  "name": "New item"
+}
+
+> {%
+    client.test("201 Created", function() {
+        client.assert(response.status === 201, "Expected 201");
+        client.assert(response.body.id > 0, "Expected new Id");
+    });
+    client.global.set("itemId", response.body.id);
+%}
+
+### 2. Читання по новому Id -> 200 OK, коректні дані
+GET {{host}}/api/items/{{itemId}}
+Accept: application/json
+
+> {%
+    client.test("200 OK, correct data", function() {
+        client.assert(response.status === 200, "Expected 200");
+        client.assert(response.body.id == client.global.get("itemId"), "Id mismatch");
+        client.assert(response.body.name === "New item", "Name mismatch");
+    });
+%}
+
+### 3. Оновлення імені за цим Id -> 200 OK, оновлені дані
+PUT {{host}}/api/items/{{itemId}}
+Content-Type: application/json
+
+{
+  "name": "Updated item"
+}
+
+> {%
+    client.test("200 OK, updated data", function() {
+        client.assert(response.status === 200, "Expected 200");
+        client.assert(response.body.name === "Updated item", "Name not updated");
+    });
+%}
+
+### 4. Видалення за цим Id -> 204 No Content
+DELETE {{host}}/api/items/{{itemId}}
+
+> {%
+    client.test("204 No Content", function() {
+        client.assert(response.status === 204, "Expected 204");
+    });
+%}
+
+### 5. Повторне читання того ж Id -> 404 Not Found
+GET {{host}}/api/items/{{itemId}}
+Accept: application/json
+
+> {%
+    client.test("404 Not Found", function() {
+        client.assert(response.status === 404, "Expected 404");
+    });
+%}
